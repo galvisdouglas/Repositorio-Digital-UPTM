@@ -1,0 +1,6 @@
+{
+  "name": "Repositorio Digital Proyectos UPTM",
+  "description": "Repositorio centralizado para la gestión, archivo y consulta de proyectos académicos, tesis y trabajos de grado de la UPTM Kléber Ramírez.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

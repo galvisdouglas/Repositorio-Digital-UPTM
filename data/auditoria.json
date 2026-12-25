@@ -1,0 +1,132 @@
+[
+  {
+    "id": "log-001",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "log-002",
+    "userId": "editor-001",
+    "fullName": "Maria Perez",
+    "email": "maria@example.com",
+    "role": "editor",
+    "provenance": "Mérida",
+    "careerId": "pnf-enfermeria",
+    "timestamp": "2026-05-12T19:05:00.000Z"
+  },
+  {
+    "id": "log-003",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:10:00.000Z"
+  },
+  {
+    "id": "log-004",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:15:00.000Z"
+  },
+  {
+    "id": "log-005",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:20:00.000Z"
+  },
+  {
+    "id": "log-006",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:25:00.000Z"
+  },
+  {
+    "id": "log-007",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:30:00.000Z"
+  },
+  {
+    "id": "log-008",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:35:00.000Z"
+  },
+  {
+    "id": "log-009",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:40:00.000Z"
+  },
+  {
+    "id": "log-010",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:45:00.000Z"
+  },
+  {
+    "id": "log-011",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:50:00.000Z"
+  },
+  {
+    "id": "log-012",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido",
+    "careerId": "pnf-informatica",
+    "timestamp": "2026-05-12T19:55:00.000Z"
+  },
+  {
+    "id": "2c0fryu9b",
+    "userId": "admin-principal",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "role": "admin",
+    "provenance": "Ejido: Municipio Campo Elías (Sede Central)",
+    "careerId": "pnf-informatica",
+    "createdAt": "2026-05-13T19:56:57.834Z"
+  }
+]

@@ -1,0 +1,149 @@
+[
+  {
+    "id": "pnf-enfermeria",
+    "name": "PNF Enfermería",
+    "description": "Programa Nacional de Formación en Enfermería",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-fisioterapia",
+    "name": "PNF Fisioterapia",
+    "description": "Programa Nacional de Formación en Fisioterapia",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-radioimagenologia",
+    "name": "PNF Radioimagenología",
+    "description": "Programa Nacional de Formación en Radioimagenología",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-nutricion",
+    "name": "PNF Nutrición y Dietética",
+    "description": "Programa Nacional de Formación en Nutrición y Dietética",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-fonoaudiologia",
+    "name": "PNF Fonoaudiología",
+    "description": "Programa Nacional de Formación en Fonoaudiología",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-histocitotecnologia",
+    "name": "PNF Histocitotecnología",
+    "description": "Programa Nacional de Formación en Histocitotecnología",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-instrumentacion-biomedica",
+    "name": "PNF Instrumentación Biomédica",
+    "description": "Programa Nacional de Formación en Instrumentación Biomédica",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-informatica",
+    "name": "PNF Informática",
+    "description": "Programa Nacional de Formación en Informática",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-construccion-civil",
+    "name": "PNF Construcción Civil",
+    "description": "Programa Nacional de Formación en Construcción Civil",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-geociencias",
+    "name": "PNF Geociencias",
+    "description": "Programa Nacional de Formación en Geociencias",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-mineria",
+    "name": "PNF Minería",
+    "description": "Programa Nacional de Formación en Minería",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-administracion",
+    "name": "PNF Administración",
+    "description": "Programa Nacional de Formación en Administración",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-contaduria",
+    "name": "PNF Contaduría Pública",
+    "description": "Programa Nacional de Formación en Contaduría Pública",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-psicologia-social",
+    "name": "PNF Psicología Social",
+    "description": "Programa Nacional de Formación en Psicología Social",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-turismo",
+    "name": "PNF Turismo",
+    "description": "Programa Nacional de Formación en Turismo",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-historia",
+    "name": "PNF Historia",
+    "description": "Programa Nacional de Formación en Historia",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-agroalimentacion",
+    "name": "PNF Agroalimentación",
+    "description": "Programa Nacional de Formación en Agroalimentación",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-seguridad-alimentaria",
+    "name": "PNF Seguridad Alimentaria y Cultura Nutricional",
+    "description": "Programa Nacional de Formación en Seguridad Alimentaria y Cultura Nutricional",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-pedagogia-critica",
+    "name": "PNF Pedagogía Crítica",
+    "description": "Programa Nacional de Formación en Pedagogía Crítica",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-ecologia",
+    "name": "PNF Ecología del Desarrollo Humano",
+    "description": "Programa Nacional de Formación en Ecología del Desarrollo Humano",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  },
+  {
+    "id": "pnf-estudios-abiertos",
+    "name": "PNF Estudios Abiertos (Gestión para la Creación Intelectual)",
+    "description": "Programa Nacional de Formación en Estudios Abiertos (Gestión para la Creación Intelectual)",
+    "active": true,
+    "createdAt": "2026-05-12T19:00:00.000Z"
+  }
+]

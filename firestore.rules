@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Helpers
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() &&
+        (request.auth.token.email == 'galvisdouglas@gmail.com' ||
+         request.auth.token.email == 'pdgj1965@gmail.com');
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isEditor() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'editor'
+      );
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidCareer(data) {
+      return data.keys().hasAll(['name', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'description', 'active', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        isValidOptionalString(data, 'description', 1000) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'authors', 'year', 'careerId', 'abstract',
+          'type', 'academicLevel', 'provenance',
+          'uploadedBy', 'uploadedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'authors', 'year', 'careerId', 'abstract',
+          'type', 'academicLevel', 'provenance', 'pdfUrl',
+          'uploadedBy', 'uploadedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
+        data.authors is list && data.authors.size() >= 1 && data.authors.size() <= 20 &&
+        data.authors[0] is string && data.authors[0].size() >= 1 && data.authors[0].size() <= 200 &&
+        data.year is int && data.year >= 1900 && data.year <= 2100 &&
+        isValidId(data.careerId) &&
+        data.abstract is string && data.abstract.size() >= 1 && data.abstract.size() <= 10000 &&
+        data.type is string && data.type in ['Proyecto', 'Tesis', 'TEG'] &&
+        data.academicLevel is string && data.academicLevel.size() >= 1 && data.academicLevel.size() <= 100 &&
+        data.provenance is string && data.provenance.size() >= 1 && data.provenance.size() <= 200 &&
+        isValidOptionalString(data, 'pdfUrl', 2000) &&
+        isValidId(data.uploadedBy) &&
+        data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'fullName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'fullName', 'role', 'provenance', 'careerId', 'passwordHash', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 200 &&
+        data.role is string && data.role in ['admin', 'editor', 'viewer'] &&
+        isValidOptionalString(data, 'provenance', 200) &&
+        isValidOptionalString(data, 'careerId', 128) &&
+        isValidOptionalString(data, 'passwordHash', 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['userId', 'fullName', 'email', 'role', 'provenance', 'careerId', 'timestamp']) &&
+        data.keys().hasOnly(['userId', 'fullName', 'email', 'role', 'provenance', 'careerId', 'timestamp']) &&
+        isValidId(data.userId) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 200 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.role is string && data.role in ['admin', 'editor', 'viewer'] &&
+        data.provenance is string && data.provenance.size() <= 200 &&
+        data.careerId is string && data.careerId.size() <= 128 &&
+        data.timestamp is timestamp;
+    }
+
+    function isValidAuthority(data) {
+      return data.keys().hasAll(['gradoAcademico', 'cedula', 'nombres', 'cargo', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['gradoAcademico', 'cedula', 'nombres', 'cargo', 'createdAt', 'updatedAt']) &&
+        data.gradoAcademico is string && data.gradoAcademico.size() >= 1 && data.gradoAcademico.size() <= 100 &&
+        data.cedula is string && data.cedula.size() >= 3 && data.cedula.size() <= 30 &&
+        data.nombres is string && data.nombres.size() >= 1 && data.nombres.size() <= 200 &&
+        data.cargo is string && data.cargo.size() >= 1 && data.cargo.size() <= 150 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPdfFile(data) {
+      return data.keys().hasAll(['filename', 'contentType', 'totalSize', 'totalChunks', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['filename', 'contentType', 'totalSize', 'totalChunks', 'uploadedBy', 'createdAt']) &&
+        data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255 &&
+        data.contentType is string && data.contentType == 'application/pdf' &&
+        data.totalSize is int && data.totalSize >= 1 && data.totalSize <= 26214400 &&
+        data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 150 &&
+        isValidId(data.uploadedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPdfChunk(data) {
+      return data.keys().hasAll(['index', 'data', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['index', 'data', 'uploadedBy', 'createdAt']) &&
+        data.index is int && data.index >= 0 && data.index < 150 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 750000 &&
+        isValidId(data.uploadedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // Public Academic Catalog: Careers / PNF
+    match /carreras/{careerId} {
+      allow get: if isValidId(careerId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(careerId) &&
+        isValidCareer(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditor();
+
+      allow update: if isValidCareer(incoming()) &&
+        isSignedIn() &&
+        isVerified() &&
+        isValidId(careerId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isEditor() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'active', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(careerId) &&
+        isAdmin();
+    }
+
+    // Public Academic Catalog: Projects / Theses / TEG
+    match /proyectos/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isEditor() &&
+        exists(/databases/$(database)/documents/carreras/$(incoming().careerId));
+
+      allow update: if isValidProject(incoming()) &&
+        isSignedIn() &&
+        isVerified() &&
+        isValidId(projectId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/carreras/$(incoming().careerId)) && (
+          isAdmin() ||
+          (isEditor() &&
+            existing().uploadedBy == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'authors', 'year', 'careerId', 'abstract',
+              'type', 'academicLevel', 'provenance', 'pdfUrl', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(projectId) &&
+        (isAdmin() || (isEditor() && existing().uploadedBy == request.auth.uid));
+    }
+
+    // Permanent Cloud Storage for Full Project PDFs
+    match /archivos_pdf/{fileId} {
+      allow get: if isValidId(fileId);
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(fileId) &&
+        isValidPdfFile(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        isEditor();
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(fileId) &&
+        (isAdmin() || (isEditor() && existing().uploadedBy == request.auth.uid));
+
+      // Master Gate on immutable PDF chunks
+      match /partes/{partId} {
+        allow get: if isValidId(fileId) &&
+          isValidId(partId) &&
+          exists(/databases/$(database)/documents/archivos_pdf/$(fileId));
+
+        allow list: if isValidId(fileId) &&
+          exists(/databases/$(database)/documents/archivos_pdf/$(fileId));
+
+        allow create: if isSignedIn() &&
+          isVerified() &&
+          isValidId(fileId) &&
+          isValidId(partId) &&
+          isValidPdfChunk(incoming()) &&
+          incoming().uploadedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isEditor() &&
+          exists(/databases/$(database)/documents/archivos_pdf/$(fileId)) &&
+          get(/databases/$(database)/documents/archivos_pdf/$(fileId)).data.uploadedBy == request.auth.uid &&
+          incoming().index < get(/databases/$(database)/documents/archivos_pdf/$(fileId)).data.totalChunks;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() &&
+          isVerified() &&
+          isValidId(fileId) &&
+          isValidId(partId) &&
+          (isAdmin() || (isEditor() && existing().uploadedBy == request.auth.uid));
+      }
+    }
+
+    // Private User Profiles & RBAC (PII Isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) &&
+            !('passwordHash' in incoming()) &&
+            incoming().role == 'viewer' &&
+            incoming().email == request.auth.token.email)
+        );
+
+      allow update: if isValidUser(incoming()) &&
+        isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        (('createdAt' in existing() && existing().createdAt is timestamp)
+          ? incoming().createdAt == existing().createdAt
+          : (isAdmin() && incoming().createdAt == request.time)) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'provenance', 'careerId', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(userId) &&
+        isAdmin() &&
+        userId != request.auth.uid;
+    }
+
+    // Immutable Access Audit Logs (PII Isolated)
+    match /auditoria/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().timestamp == request.time && (
+          isAdmin() ||
+          (incoming().userId == request.auth.uid && incoming().email == request.auth.token.email)
+        );
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(logId) &&
+        isAdmin();
+    }
+
+    // Institutional Authorities (Admin-only CRUD, cedula PII protected)
+    match /autoridades/{authorityId} {
+      allow get: if isSignedIn() && isValidId(authorityId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+        isVerified() &&
+        isValidId(authorityId) &&
+        isValidAuthority(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isValidAuthority(incoming()) &&
+        isSignedIn() &&
+        isVerified() &&
+        isValidId(authorityId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['gradoAcademico', 'cedula', 'nombres', 'cargo', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+        isVerified() &&
+        isValidId(authorityId) &&
+        isAdmin();
+    }
+  }
+}

@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diccionario de Datos — Firebase Firestore | Repositorio Digital UPTM</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --accent: #1d4ed8;
+      --accent-light: #eff6ff;
+      --amber: #b45309;
+      --amber-light: #fffbeb;
+      --rose: #be123c;
+      --rose-light: #fff1f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 32px 20px 64px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header.doc-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--primary);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .institution {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .btn-print {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-print:hover {
+      background: #115e59;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .toc-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-links a {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid #99f6e4;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .toc-links a:hover {
+      background: #ccfbf1;
+    }
+
+    section.collection-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 28px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+      page-break-inside: avoid;
+    }
+
+    .collection-head {
+      padding: 20px 24px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .collection-name {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .collection-name h2 {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .path-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-light);
+      border: 1px solid #bfdbfe;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .entity-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .collection-desc {
+      padding: 14px 24px 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      padding: 16px 24px 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .field-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .type-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0369a1;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 2px 7px;
+      border-radius: 5px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .key-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .key-pk {
+      background: var(--amber-light);
+      color: var(--amber);
+      border: 1px solid #fde68a;
+    }
+
+    .key-fk {
+      background: var(--accent-light);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .key-pii {
+      background: var(--rose-light);
+      color: var(--rose);
+      border: 1px solid #fecdd3;
+    }
+
+    .req-yes {
+      color: #047857;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .req-no {
+      color: #64748b;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .rules-bar {
+      padding: 12px 24px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .rules-bar strong {
+      color: var(--ink);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 32px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .btn-print,
+      .toc {
+        display: none;
+      }
+      section.collection-card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+      header.doc-header {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="doc-header">
+      <div class="header-top">
+        <div>
+          <div class="institution">Universidad Politécnica Territorial del Estado Mérida "Kléber Ramírez"</div>
+          <h1>Diccionario de Datos — Firebase Firestore</h1>
+          <p class="subtitle">Especificación técnica completa de colecciones, subcolecciones, campos, tipos de datos, restricciones y relaciones del Repositorio Digital UPTM.</p>
+        </div>
+        <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-card">
+          <div class="meta-label">Motor de Base de Datos</div>
+          <div class="meta-value">Cloud Firestore (NoSQL Documental)</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">Proyecto Firebase</div>
+          <div class="meta-value">gen-lang-client-0027990034</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">ID de Base de Datos</div>
+          <div class="meta-value">ai-studio-0dc564fd-0895-4798-8130-aec90ab51202</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">Total de Tablas / Colecciones</div>
+          <div class="meta-value">6 Colecciones raíz + 1 Subcolección (7 en total)</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Índice de colecciones">
+      <div class="toc-title">Índice de Colecciones (Tablas)</div>
+      <div class="toc-links">
+        <a href="#carreras">1. /carreras</a>
+        <a href="#proyectos">2. /proyectos</a>
+        <a href="#users">3. /users</a>
+        <a href="#auditoria">4. /auditoria</a>
+        <a href="#autoridades">5. /autoridades</a>
+        <a href="#archivos_pdf">6. /archivos_pdf</a>
+        <a href="#partes">7. /archivos_pdf/{fileId}/partes</a>
+        <a href="#relaciones">Relaciones e Integridad</a>
+      </div>
+    </nav>
+
+    <!-- 1. CARRERAS -->
+    <section class="collection-card" id="carreras">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>1. Carreras y PNF</h2>
+          <span class="path-code">/carreras/{careerId}</span>
+        </div>
+        <span class="entity-tag">Entidad: Career</span>
+      </div>
+      <p class="collection-desc">
+        Catálogo académico de los Programas Nacionales de Formación (PNF) y carreras ofrecidas por la UPTM. Sirve como tabla maestra referenciada por los proyectos y usuarios.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">careerId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>Identificador único del documento de la carrera o PNF.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">name</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Nombre oficial de la carrera o Programa Nacional de Formación.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">description</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-no">No</td>
+              <td>Máximo 1.000 caracteres</td>
+              <td>Descripción breve o reseña del programa académico.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">active</span></td>
+              <td><span class="type-code">boolean</span></td>
+              <td class="req-yes">Sí</td>
+              <td><code>true</code> o <code>false</code></td>
+              <td>Indica si la carrera está activa y visible en el repositorio.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; asignado por <code>request.time</code></td>
+              <td>Fecha y hora del servidor en que se creó el registro.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">updatedAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Actualizado con <code>request.time</code></td>
+              <td>Fecha y hora del servidor de la última modificación.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura:</strong> Pública (catálogo)</span>
+        <span><strong>Creación / Edición:</strong> Editor y Administrador</span>
+        <span><strong>Eliminación:</strong> Solo Administrador</span>
+      </div>
+    </section>
+
+    <!-- 2. PROYECTOS -->
+    <section class="collection-card" id="proyectos">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>2. Proyectos, Tesis y TEG</h2>
+          <span class="path-code">/proyectos/{projectId}</span>
+        </div>
+        <span class="entity-tag">Entidad: Project</span>
+      </div>
+      <p class="collection-desc">
+        Catálogo principal de proyectos socio-tecnológicos, tesis y Trabajos Especiales de Grado (TEG) registrados en el repositorio digital.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">projectId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>Identificador único del proyecto en Firestore.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">title</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–500 caracteres</td>
+              <td>Título completo del trabajo de grado o proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">authors</span></td>
+              <td><span class="type-code">array&lt;string&gt;</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1 a 20 elementos; cada nombre 1–200 caracteres</td>
+              <td>Lista de nombres completos de los autores del proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">year</span></td>
+              <td><span class="type-code">integer</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Rango válido: 1900 a 2100</td>
+              <td>Año de presentación, defensa o publicación del proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">careerId</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; debe existir en <code>/carreras/{careerId}</code></td>
+              <td>Referencia a la carrera o PNF al que pertenece el proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">abstract</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–10.000 caracteres</td>
+              <td>Resumen o abstract académico del trabajo de investigación.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">type</span></td>
+              <td><span class="type-code">string (enum)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Valores permitidos: <code>Proyecto</code>, <code>Tesis</code>, <code>TEG</code></td>
+              <td>Clasificación o modalidad del trabajo académico.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">academicLevel</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–100 caracteres (ej. TSU, Ingeniería, Licenciatura)</td>
+              <td>Nivel académico alcanzado con el trabajo presentado.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">provenance</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Sede, núcleo o extensión universitaria de procedencia.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">pdfUrl</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-no">No</td>
+              <td>Máximo 2.000 caracteres</td>
+              <td>Referencia al PDF completo en la nube (<code>firestore://archivos_pdf/{fileId}/{archivo}</code>) o enlace externo (<code>https://...</code>).</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">uploadedBy</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; inmutable; igual a <code>auth.uid</code> al crear</td>
+              <td>UID del usuario autenticado que registró el proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">uploadedByName</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Nombre visible del usuario que realizó la carga.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; asignado por <code>request.time</code></td>
+              <td>Fecha y hora del servidor en que se registró el proyecto.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">updatedAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Actualizado con <code>request.time</code></td>
+              <td>Fecha y hora del servidor de la última edición.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura:</strong> Pública (catálogo)</span>
+        <span><strong>Creación:</strong> Editor y Administrador</span>
+        <span><strong>Edición / Eliminación:</strong> Administrador o Editor propietario</span>
+      </div>
+    </section>
+
+    <!-- 3. USERS -->
+    <section class="collection-card" id="users">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>3. Usuarios y Roles (RBAC)</h2>
+          <span class="path-code">/users/{userId}</span>
+        </div>
+        <span class="entity-tag">Entidad: UserProfile</span>
+      </div>
+      <p class="collection-desc">
+        Perfiles privados de los usuarios del sistema y control de acceso basado en roles (RBAC). Protegido contra lecturas masivas no autorizadas por contener datos personales (PII).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">userId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; corresponde al UID de Firebase Auth</td>
+              <td>Identificador único del usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">email</span><span class="key-badge key-pii">PII</span></td>
+              <td><span class="type-code">string (email)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>3–254 caracteres</td>
+              <td>Correo electrónico registrado del usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">fullName</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Nombre completo del usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">role</span></td>
+              <td><span class="type-code">string (enum)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Valores permitidos: <code>admin</code>, <code>editor</code>, <code>viewer</code></td>
+              <td>Rol que determina los permisos dentro del sistema.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">provenance</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-no">No</td>
+              <td>Máximo 200 caracteres</td>
+              <td>Sede o extensión universitaria del usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">careerId</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-no">No</td>
+              <td>Máximo 128 caracteres</td>
+              <td>Identificador de la carrera o PNF asociado al usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">passwordHash</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-no">No</td>
+              <td>Máximo 200 caracteres; solo asignable por Administrador</td>
+              <td>Hash criptográfico bcrypt de la clave asignada (nunca en texto plano).</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; asignado por <code>request.time</code></td>
+              <td>Fecha y hora de creación del perfil.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">updatedAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Actualizado con <code>request.time</code></td>
+              <td>Fecha y hora de la última actualización del perfil.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura individual:</strong> Propietario o Administrador</span>
+        <span><strong>Listado:</strong> Solo Administrador</span>
+        <span><strong>Cambio de rol / Eliminación:</strong> Solo Administrador</span>
+      </div>
+    </section>
+
+    <!-- 4. AUDITORIA -->
+    <section class="collection-card" id="auditoria">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>4. Auditoría de Accesos</h2>
+          <span class="path-code">/auditoria/{logId}</span>
+        </div>
+        <span class="entity-tag">Entidad: AuditLog</span>
+      </div>
+      <p class="collection-desc">
+        Bitácora inmutable de eventos de inicio de sesión y acceso al sistema. No permite modificaciones posteriores para preservar la trazabilidad.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">logId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>Identificador único del evento de auditoría.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">userId</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>UID del usuario que ingresó al sistema.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">fullName</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Nombre completo del usuario en el momento del ingreso.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">email</span><span class="key-badge key-pii">PII</span></td>
+              <td><span class="type-code">string (email)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>3–254 caracteres</td>
+              <td>Correo electrónico del usuario al momento del acceso.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">role</span></td>
+              <td><span class="type-code">string (enum)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Valores permitidos: <code>admin</code>, <code>editor</code>, <code>viewer</code></td>
+              <td>Rol activo del usuario durante la sesión registrada.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">provenance</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Máximo 200 caracteres</td>
+              <td>Sede o extensión del usuario al iniciar sesión.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">careerId</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Máximo 128 caracteres</td>
+              <td>ID de la carrera asociada o valor <code>N/A</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">timestamp</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; igual a <code>request.time</code></td>
+              <td>Marca de tiempo exacta del servidor cuando ocurrió el ingreso.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura:</strong> Propietario o Administrador</span>
+        <span><strong>Creación:</strong> Usuario autenticado (propio evento) o Administrador</span>
+        <span><strong>Edición:</strong> Prohibida (inmutable)</span>
+        <span><strong>Eliminación:</strong> Solo Administrador</span>
+      </div>
+    </section>
+
+    <!-- 5. AUTORIDADES -->
+    <section class="collection-card" id="autoridades">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>5. Autoridades Institucionales</h2>
+          <span class="path-code">/autoridades/{authorityId}</span>
+        </div>
+        <span class="entity-tag">Entidad: Authority</span>
+      </div>
+      <p class="collection-desc">
+        Registro oficial de las autoridades universitarias gestionadas desde la Configuración del Sistema (Rector, Vicerrectores, Secretario, Directores, entre otros).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">authorityId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>Identificador único del registro de autoridad.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">gradoAcademico</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–100 caracteres</td>
+              <td>Grado o título académico de la autoridad (ej. Dr., MSc., Ing., Lcdo.).</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">cedula</span><span class="key-badge key-pii">PII</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>3–30 caracteres (única a nivel de aplicación)</td>
+              <td>Número de cédula de identidad de la autoridad.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">nombres</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–200 caracteres</td>
+              <td>Nombres y apellidos completos de la autoridad.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">cargo</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–150 caracteres</td>
+              <td>Cargo institucional que desempeña en la universidad.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; asignado por <code>request.time</code></td>
+              <td>Fecha y hora del servidor en que se registró la autoridad.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">updatedAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Actualizado con <code>request.time</code></td>
+              <td>Fecha y hora del servidor de la última modificación.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura / Creación / Edición / Eliminación:</strong> Exclusivo de Administrador</span>
+      </div>
+    </section>
+
+    <!-- 6. ARCHIVOS PDF -->
+    <section class="collection-card" id="archivos_pdf">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>6. Archivos PDF Completos (Metadatos)</h2>
+          <span class="path-code">/archivos_pdf/{fileId}</span>
+        </div>
+        <span class="entity-tag">Entidad: PdfFile</span>
+      </div>
+      <p class="collection-desc">
+        Almacenamiento permanente en la nube de la ficha técnica de cada documento PDF completo asociado a un proyecto. El contenido binario se divide en bloques dentro de su subcolección <code>partes</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">fileId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; patrón <code>^[a-zA-Z0-9_\-]+$</code></td>
+              <td>Identificador único del archivo referenciado en <code>proyectos.pdfUrl</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">filename</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–255 caracteres</td>
+              <td>Nombre original del archivo PDF subido por el usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">contentType</span></td>
+              <td><span class="type-code">string (enum)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Valor exacto: <code>application/pdf</code></td>
+              <td>Tipo MIME del archivo almacenado.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">totalSize</span></td>
+              <td><span class="type-code">integer</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1 a 26.214.400 bytes (máximo 25 MB)</td>
+              <td>Tamaño total en bytes del archivo PDF completo.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">totalChunks</span></td>
+              <td><span class="type-code">integer</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1 a 150 bloques</td>
+              <td>Cantidad total de fragmentos almacenados en la subcolección <code>partes</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">uploadedBy</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; igual a <code>auth.uid</code> al crear</td>
+              <td>UID del usuario que cargó el archivo PDF.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; igual a <code>request.time</code></td>
+              <td>Fecha y hora del servidor en que se subió el archivo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Descarga individual (get):</strong> Pública por ID</span>
+        <span><strong>Listado:</strong> Solo Administrador</span>
+        <span><strong>Creación:</strong> Editor y Administrador</span>
+        <span><strong>Edición:</strong> Prohibida (inmutable)</span>
+        <span><strong>Eliminación:</strong> Administrador o Editor propietario</span>
+      </div>
+    </section>
+
+    <!-- 7. PARTES DE PDF (SUBCOLECCIÓN) -->
+    <section class="collection-card" id="partes">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>7. Bloques de Archivo PDF (Subcolección)</h2>
+          <span class="path-code">/archivos_pdf/{fileId}/partes/{partId}</span>
+        </div>
+        <span class="entity-tag">Entidad: PdfChunk</span>
+      </div>
+      <p class="collection-desc">
+        Subcolección hija de <code>/archivos_pdf/{fileId}</code> que almacena cada fragmento Base64 (~200 KB crudos) del PDF completo para cumplir con el límite de 1 MB por documento de Firestore.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campo</th>
+              <th>Tipo de Dato</th>
+              <th>Obligatorio</th>
+              <th>Restricciones y Validación</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">partId</span><span class="key-badge key-pk">PK</span></td>
+              <td><span class="type-code">string (Doc ID)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres (ej. <code>p_0000</code>, <code>p_0001</code>)</td>
+              <td>Identificador único del bloque dentro del archivo padre.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">index</span></td>
+              <td><span class="type-code">integer</span></td>
+              <td class="req-yes">Sí</td>
+              <td>0 a 149; estrictamente menor que <code>totalChunks</code> del documento padre</td>
+              <td>Orden secuencial usado para reconstruir el archivo PDF original.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">data</span></td>
+              <td><span class="type-code">string (Base64)</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1 a 750.000 caracteres</td>
+              <td>Fragmento binario del documento PDF codificado en Base64.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">uploadedBy</span><span class="key-badge key-fk">FK</span></td>
+              <td><span class="type-code">string</span></td>
+              <td class="req-yes">Sí</td>
+              <td>1–128 caracteres; debe coincidir con <code>uploadedBy</code> del padre y <code>auth.uid</code></td>
+              <td>UID del usuario que cargó el fragmento.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">createdAt</span></td>
+              <td><span class="type-code">timestamp</span></td>
+              <td class="req-yes">Sí</td>
+              <td>Inmutable; igual a <code>request.time</code></td>
+              <td>Fecha y hora del servidor en que se guardó el bloque.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rules-bar">
+        <span><strong>Lectura:</strong> Pública si existe el padre <code>/archivos_pdf/{fileId}</code></span>
+        <span><strong>Creación:</strong> Editor/Admin propietario del padre</span>
+        <span><strong>Edición:</strong> Prohibida (inmutable)</span>
+        <span><strong>Eliminación:</strong> Administrador o Editor propietario</span>
+      </div>
+    </section>
+
+    <!-- RELACIONES -->
+    <section class="collection-card" id="relaciones">
+      <div class="collection-head">
+        <div class="collection-name">
+          <h2>Relaciones e Integridad Referencial</h2>
+        </div>
+        <span class="entity-tag">Modelo Relacional Lógico</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Colección Origen</th>
+              <th>Campo Relacional</th>
+              <th>Colección Destino</th>
+              <th>Cardinalidad</th>
+              <th>Validación en Reglas Firestore</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="field-name">/proyectos</span></td>
+              <td><span class="field-name">careerId</span></td>
+              <td><span class="field-name">/carreras/{careerId}</span></td>
+              <td>N : 1</td>
+              <td>Estricta con <code>exists()</code> al crear y editar proyectos.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">/proyectos</span></td>
+              <td><span class="field-name">uploadedBy</span></td>
+              <td><span class="field-name">/users/{userId}</span></td>
+              <td>N : 1</td>
+              <td>Validado contra <code>request.auth.uid</code> e inmutable tras creación.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">/proyectos</span></td>
+              <td><span class="field-name">pdfUrl</span></td>
+              <td><span class="field-name">/archivos_pdf/{fileId}</span></td>
+              <td>1 : 1 (opcional)</td>
+              <td>Enlace lógico mediante <code>firestore://archivos_pdf/{fileId}/{archivo}</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">/archivos_pdf/{fileId}/partes</span></td>
+              <td>Ruta padre <code>{fileId}</code></td>
+              <td><span class="field-name">/archivos_pdf/{fileId}</span></td>
+              <td>N : 1 (Subcolección)</td>
+              <td>Master Gate con <code>exists()</code> y <code>get()</code> verificando propietario y <code>totalChunks</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">/users</span></td>
+              <td><span class="field-name">careerId</span></td>
+              <td><span class="field-name">/carreras/{careerId}</span></td>
+              <td>N : 1 (opcional)</td>
+              <td>Referencia opcional al PNF o carrera del usuario.</td>
+            </tr>
+            <tr>
+              <td><span class="field-name">/auditoria</span></td>
+              <td><span class="field-name">userId</span></td>
+              <td><span class="field-name">/users/{userId}</span></td>
+              <td>N : 1</td>
+              <td>Validado contra <code>request.auth.uid</code> para usuarios no administradores.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Repositorio Digital UPTM Kléber Ramírez — Diccionario de Datos generado a partir del esquema oficial de Firebase Firestore.
+    </footer>
+  </div>
+</body>
+</html>

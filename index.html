@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Repositorio Digital de Proyectos - UPTM Kleber Ramirez</title>
+    <script>
+      // Fix for libraries trying to overwrite fetch in restricted environments
+      try {
+        const originalFetch = window.fetch;
+        Object.defineProperty(window, 'fetch', {
+          get: () => originalFetch,
+          set: () => { console.warn('Attempted to overwrite window.fetch ignored'); },
+          configurable: false
+        });
+      } catch (e) {
+        console.warn('Could not protect window.fetch');
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

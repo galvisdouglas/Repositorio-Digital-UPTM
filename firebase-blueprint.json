@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "Career": {
+      "title": "Career",
+      "description": "Programa Nacional de Formación (PNF) o carrera académica ofrecida por la UPTM.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nombre oficial de la carrera o PNF.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "description": "Descripción breve del programa académico.",
+          "maxLength": 1000
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica si la carrera está visible y activa en el repositorio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al crear la carrera."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al actualizar la carrera."
+        }
+      },
+      "required": ["name", "active", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Proyecto académico, tesis o trabajo especial de grado registrado en el repositorio.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título del trabajo de grado o proyecto.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "authors": {
+          "type": "array",
+          "description": "Lista acotada de nombres de autores (1 a 20 elementos)."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Año de publicación o defensa del proyecto (1900-2100)."
+        },
+        "careerId": {
+          "type": "string",
+          "description": "Identificador de la carrera asociada en /carreras/{careerId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "abstract": {
+          "type": "string",
+          "description": "Resumen o abstract académico del proyecto.",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "type": {
+          "type": "string",
+          "description": "Tipo de trabajo académico.",
+          "enum": ["Proyecto", "Tesis", "TEG"]
+        },
+        "academicLevel": {
+          "type": "string",
+          "description": "Nivel académico alcanzado.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "provenance": {
+          "type": "string",
+          "description": "Sede o extensión universitaria de procedencia.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "pdfUrl": {
+          "type": "string",
+          "description": "Ruta local (/uploads/...) o URL externa al documento PDF completo.",
+          "maxLength": 2000
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "UID del usuario autenticado que registró el proyecto.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByName": {
+          "type": "string",
+          "description": "Nombre visible de quien registró el proyecto.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al crear el registro."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al actualizar el registro."
+        }
+      },
+      "required": [
+        "title",
+        "authors",
+        "year",
+        "careerId",
+        "abstract",
+        "type",
+        "academicLevel",
+        "provenance",
+        "uploadedBy",
+        "uploadedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado y rol RBAC de un usuario autenticado (PII restringido a propietario o admin).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico del usuario.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nombre completo del usuario.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "description": "Rol de acceso en el sistema.",
+          "enum": ["admin", "editor", "viewer"]
+        },
+        "provenance": {
+          "type": "string",
+          "description": "Sede o extensión del usuario.",
+          "maxLength": 200
+        },
+        "careerId": {
+          "type": "string",
+          "description": "ID de carrera asociada al usuario.",
+          "maxLength": 128
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Hash criptográfico bcrypt de la clave asignada por el administrador (nunca en texto plano).",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del perfil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actualización."
+        }
+      },
+      "required": ["email", "fullName", "role", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Registro inmutable de auditoría de ingresos al sistema (PII restringido).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del usuario que ingresó al sistema.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nombre del usuario al momento del ingreso.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico del usuario.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Rol del usuario al momento del ingreso.",
+          "enum": ["admin", "editor", "viewer"]
+        },
+        "provenance": {
+          "type": "string",
+          "description": "Sede del usuario.",
+          "maxLength": 200
+        },
+        "careerId": {
+          "type": "string",
+          "description": "Carrera asociada o N/A.",
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor del evento de acceso."
+        }
+      },
+      "required": ["userId", "fullName", "email", "role", "provenance", "careerId", "timestamp"]
+    },
+    "Authority": {
+      "title": "Authority",
+      "description": "Autoridad institucional registrada desde la Configuración del Sistema.",
+      "type": "object",
+      "properties": {
+        "gradoAcademico": {
+          "type": "string",
+          "description": "Grado o título académico de la autoridad (ej. Dr., MSc., Ing., Lcdo.).",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cedula": {
+          "type": "string",
+          "description": "Número de cédula de identidad de la autoridad.",
+          "minLength": 3,
+          "maxLength": 30
+        },
+        "nombres": {
+          "type": "string",
+          "description": "Nombres y apellidos completos de la autoridad.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cargo": {
+          "type": "string",
+          "description": "Cargo institucional que desempeña (ej. Rector, Vicerrector Académico, Secretario).",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al registrar la autoridad."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al modificar la autoridad."
+        }
+      },
+      "required": ["gradoAcademico", "cedula", "nombres", "cargo", "createdAt", "updatedAt"]
+    },
+    "PdfFile": {
+      "title": "PdfFile",
+      "description": "Metadatos de un archivo PDF completo almacenado de forma permanente en la nube.",
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Nombre original del archivo PDF.",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Tipo MIME del archivo.",
+          "enum": ["application/pdf"]
+        },
+        "totalSize": {
+          "type": "integer",
+          "description": "Tamaño total del archivo PDF en bytes (hasta 25 MB)."
+        },
+        "totalChunks": {
+          "type": "integer",
+          "description": "Cantidad de bloques en la subcolección partes (1 a 150)."
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "UID del usuario autenticado que subió el archivo.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al subir el archivo."
+        }
+      },
+      "required": ["filename", "contentType", "totalSize", "totalChunks", "uploadedBy", "createdAt"]
+    },
+    "PdfChunk": {
+      "title": "PdfChunk",
+      "description": "Bloque inmutable codificado en Base64 perteneciente a un archivo PDF completo.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Índice secuencial del bloque (0 a 149)."
+        },
+        "data": {
+          "type": "string",
+          "description": "Contenido del bloque en Base64 (máximo 750.000 caracteres).",
+          "minLength": 1,
+          "maxLength": 750000
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "UID del usuario autenticado que subió el bloque.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor al subir el bloque."
+        }
+      },
+      "required": ["index", "data", "uploadedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/carreras/{careerId}": {
+      "schema": { "$ref": "#/entities/Career" },
+      "description": "Catálogo público de carreras y PNF de la UPTM; escritura restringida a editores/administradores."
+    },
+    "/proyectos/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Catálogo público de proyectos, tesis y TEG; escritura restringida a editores/administradores con integridad referencial a /carreras."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfiles privados de usuario y roles RBAC; lectura/escritura aislada al propietario o administradores."
+    },
+    "/auditoria/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Logs de auditoría inmutables de acceso; lectura restringida al propietario o administradores."
+    },
+    "/autoridades/{authorityId}": {
+      "schema": { "$ref": "#/entities/Authority" },
+      "description": "Registro de autoridades institucionales (grado académico, cédula, nombres y cargo); acceso restringido a administradores."
+    },
+    "/archivos_pdf/{fileId}": {
+      "schema": { "$ref": "#/entities/PdfFile" },
+      "description": "Metadatos de archivos PDF completos de proyectos; lectura individual pública para descarga y creación restringida a editores/administradores."
+    },
+    "/archivos_pdf/{fileId}/partes/{partId}": {
+      "schema": { "$ref": "#/entities/PdfChunk" },
+      "description": "Bloques inmutables de los archivos PDF completos; protegidos por Master Gate sobre /archivos_pdf/{fileId}."
+    }
+  }
+}

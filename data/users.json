@@ -1,0 +1,22 @@
+[
+  {
+    "id": "1",
+    "fullName": "Douglas Galvis",
+    "email": "galvisdouglas@gmail.com",
+    "password": "$2b$10$ke0FcuLs7TTX/3U28NwWJODzCYciJlFrn0snT20haXD4FPppaVqNi",
+    "role": "admin",
+    "provenance": "Ejido: Municipio Campo Elías (Sede Central)",
+    "careerId": "pnf-informatica",
+    "createdAt": "2026-05-13T19:51:21.643Z"
+  },
+  {
+    "id": "admin-patricks",
+    "fullName": "Patricks Galvis Jimenes",
+    "email": "pdgj1965@gmail.com",
+    "password": "$2b$10$ke0FcuLs7TTX/3U28NwWJODzCYciJlFrn0snT20haXD4FPppaVqNi",
+    "role": "admin",
+    "provenance": "Ejido: Municipio Campo Elías (Sede Central)",
+    "careerId": "pnf-informatica",
+    "createdAt": "2026-05-13T19:51:21.643Z"
+  }
+]
