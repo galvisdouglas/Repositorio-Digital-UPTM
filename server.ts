@@ -9,6 +9,23 @@ import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
 import { jsPDF } from "jspdf";
+import crypto from "node:crypto";
+import {
+  STATE_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  getRedirectUri,
+  isAllowedRequestOrigin,
+  createOAuthState,
+  consumeOAuthState,
+  saveGitHubSession,
+  getGitHubSession,
+  deleteGitHubSession,
+  renderOAuthCallbackHtml,
+} from "./server/oauthHelpers.ts";
+import {
+  readSyncState,
+  syncWorkspaceToGitHub,
+} from "./server/githubSync.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -87,7 +104,13 @@ async function startServer() {
   
   // Middleware para depuración de peticiones con volcado a archivo para análisis exacto
   app.use((req, res, next) => {
-    if (!req.url.startsWith('/@vite') && !req.url.startsWith('/src/') && !req.url.startsWith('/api/security/')) {
+    if (
+      !req.url.startsWith('/@vite') &&
+      !req.url.startsWith('/src/') &&
+      !req.url.startsWith('/api/security/') &&
+      !req.url.startsWith('/api/github/') &&
+      !req.url.startsWith('/auth/callback')
+    ) {
       const logLine = `[${new Date().toISOString()}] INCOMING: ${req.method} ${req.url} | Headers: ${JSON.stringify(req.headers)}\n`;
       try {
         fs.appendFileSync(path.resolve(process.cwd(), "server-debug.log"), logLine);
@@ -1665,6 +1688,265 @@ async function startServer() {
     } catch (error) {
       console.error("[Security] Error generando hash de clave:", error);
       return res.status(500).json({ error: "No se pudo cifrar la clave en el servidor." });
+    }
+  });
+
+  // =========================================================================
+  // Integración Real GitHub OAuth 2.0 + Sincronización Automática de Cambios
+  // =========================================================================
+  app.get("/api/github/status", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const configured = Boolean(
+      process.env["GITHUB_CLIENT_ID"] && process.env["GITHUB_CLIENT_SECRET"],
+    );
+    const session = getGitHubSession(req.cookies?.[SESSION_COOKIE_NAME]);
+    const syncState = readSyncState();
+    return res.json({
+      configured,
+      connected: Boolean(session),
+      username: session?.login || "galvisdouglas",
+      avatarUrl: session?.avatarUrl || null,
+      repoName: syncState.repoName,
+      lastSync: syncState.lastSync,
+    });
+  });
+
+  app.get("/api/github/auth/url", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const clientId = process.env["GITHUB_CLIENT_ID"];
+    const clientSecret = process.env["GITHUB_CLIENT_SECRET"];
+    if (!clientId || !clientSecret) {
+      return res.status(503).json({
+        error:
+          "Faltan GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET en la configuración del servidor.",
+      });
+    }
+
+    const { state, nonce } = createOAuthState();
+    res.cookie(STATE_COOKIE_NAME, nonce, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/auth/callback",
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: getRedirectUri("/auth/callback"),
+      scope: "repo read:user",
+      state,
+      login: "galvisdouglas",
+    });
+
+    return res.json({
+      url: `https://github.com/login/oauth/authorize?${params.toString()}`,
+    });
+  });
+
+  app.get(["/auth/callback", "/auth/callback/"], async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.clearCookie(STATE_COOKIE_NAME, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/auth/callback",
+    });
+
+    try {
+      const oauthError =
+        typeof req.query.error === "string" ? req.query.error : "";
+      if (oauthError) {
+        const desc =
+          typeof req.query.error_description === "string"
+            ? req.query.error_description
+            : oauthError;
+        return res.status(400).type("html").send(renderOAuthCallbackHtml(false, desc));
+      }
+
+      const code = typeof req.query.code === "string" ? req.query.code : "";
+      const state = typeof req.query.state === "string" ? req.query.state : "";
+      const cookieNonce =
+        typeof req.cookies?.[STATE_COOKIE_NAME] === "string"
+          ? req.cookies[STATE_COOKIE_NAME]
+          : undefined;
+
+      if (!code || !consumeOAuthState(state, cookieNonce)) {
+        return res
+          .status(400)
+          .type("html")
+          .send(
+            renderOAuthCallbackHtml(
+              false,
+              "La sesión de autorización expiró o no es válida. Intenta conectar nuevamente.",
+            ),
+          );
+      }
+
+      const clientId = process.env["GITHUB_CLIENT_ID"];
+      const clientSecret = process.env["GITHUB_CLIENT_SECRET"];
+      if (!clientId || !clientSecret) {
+        return res
+          .status(500)
+          .type("html")
+          .send(
+            renderOAuthCallbackHtml(
+              false,
+              "Credenciales OAuth de GitHub no configuradas en el servidor.",
+            ),
+          );
+      }
+
+      const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: getRedirectUri("/auth/callback"),
+        }),
+      });
+
+      const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        error_description?: string;
+        error?: string;
+      };
+
+      if (!tokenRes.ok || !tokenJson.access_token) {
+        return res
+          .status(400)
+          .type("html")
+          .send(
+            renderOAuthCallbackHtml(
+              false,
+              tokenJson.error_description ||
+                tokenJson.error ||
+                "No se pudo intercambiar el código de autorización con GitHub.",
+            ),
+          );
+      }
+
+      const userRes = await fetch("https://api.github.com/user", {
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${tokenJson.access_token}`,
+          "User-Agent": "Repositorio-Digital-UPTMKR",
+        },
+      });
+
+      const userJson = (await userRes.json().catch(() => ({}))) as {
+        login?: string;
+        avatar_url?: string;
+      };
+
+      if (!userRes.ok || !userJson.login) {
+        return res
+          .status(400)
+          .type("html")
+          .send(
+            renderOAuthCallbackHtml(
+              false,
+              "No se pudo verificar el usuario autenticado en GitHub.",
+            ),
+          );
+      }
+
+      const sessionId = crypto.randomBytes(32).toString("hex");
+      saveGitHubSession(sessionId, {
+        accessToken: tokenJson.access_token,
+        login: userJson.login,
+        avatarUrl: userJson.avatar_url || null,
+      });
+
+      res.cookie(SESSION_COOKIE_NAME, sessionId, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+
+      return res.status(200).type("html").send(renderOAuthCallbackHtml(true));
+    } catch (error) {
+      console.error("[GitHub OAuth] Error en callback:", error);
+      return res
+        .status(500)
+        .type("html")
+        .send(
+          renderOAuthCallbackHtml(
+            false,
+            "Ocurrió un error procesando la respuesta de GitHub.",
+          ),
+        );
+    }
+  });
+
+  app.post("/api/github/logout", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      return res.status(403).json({ error: "Origen de solicitud no permitido." });
+    }
+    deleteGitHubSession(req.cookies?.[SESSION_COOKIE_NAME]);
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/",
+    });
+    return res.json({ ok: true });
+  });
+
+  app.post("/api/github/sync", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      return res.status(403).json({ error: "Origen de solicitud no permitido." });
+    }
+
+    const session = getGitHubSession(req.cookies?.[SESSION_COOKIE_NAME]);
+    if (!session) {
+      return res.status(401).json({
+        error: "Debes conectar tu cuenta de GitHub (galvisdouglas) antes de sincronizar.",
+      });
+    }
+
+    try {
+      const currentState = readSyncState();
+      const requestedRepo =
+        typeof req.body?.repoName === "string" && req.body.repoName.trim()
+          ? req.body.repoName.trim()
+          : currentState.repoName;
+      const commitMessage =
+        typeof req.body?.commitMessage === "string"
+          ? req.body.commitMessage.trim()
+          : undefined;
+      const catalogSnapshot =
+        req.body?.catalogSnapshot &&
+        typeof req.body.catalogSnapshot === "object" &&
+        !Array.isArray(req.body.catalogSnapshot)
+          ? (req.body.catalogSnapshot as Record<string, unknown>)
+          : null;
+
+      const record = await syncWorkspaceToGitHub({
+        token: session.accessToken,
+        owner: session.login,
+        repoName: requestedRepo,
+        commitMessage,
+        catalogSnapshot,
+      });
+
+      return res.json({ ok: true, lastSync: record });
+    } catch (error) {
+      console.error("[GitHub Sync] Error sincronizando repositorio:", error);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo completar la sincronización con GitHub.";
+      return res.status(400).json({ error: message });
     }
   });
 
