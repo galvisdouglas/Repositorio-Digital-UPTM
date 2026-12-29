@@ -25,7 +25,6 @@ import { downloadAdminUserManualDocx } from '../utils/userManualDocx';
 import { downloadEditorUserManualDocx } from '../utils/editorManualDocx';
 import { downloadViewerUserManualDocx } from '../utils/viewerManualDocx';
 import { motion, AnimatePresence } from 'motion/react';
-import GitHubSyncCard from './GitHubSyncCard';
 
 export default function AdminLayout() {
   const { profile } = useAuth();
@@ -429,7 +428,6 @@ export default function AdminLayout() {
               </button>
             </div>
           )}
-          {isAdminRole && <GitHubSyncCard />}
           <Outlet />
         </div>
       </main>

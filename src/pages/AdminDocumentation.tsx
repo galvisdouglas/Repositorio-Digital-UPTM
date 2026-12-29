@@ -15,6 +15,7 @@ import { downloadAdminUserManualDocx } from '../utils/userManualDocx';
 import { downloadHostingAndDatabaseGuideDocx } from '../utils/hostingGuideDocx';
 import { downloadFirebaseDataDictionaryDocx } from '../utils/dataDictionaryDocx';
 import { downloadUmlTechnicalReportPdf } from '../utils/umlReportPdf';
+import GitHubSyncCard from '../components/GitHubSyncCard';
 
 type DocActionKey = 'manual' | 'source' | 'hosting' | 'dictionary' | 'uml';
 
@@ -220,9 +221,11 @@ export default function AdminDocumentation() {
           Documentación del Software
         </h2>
         <p className="text-sm text-slate-500 font-medium mt-1">
-          Descarga los manuales técnicos, el informe de análisis y modelado UML, la guía de despliegue en hosting privado, el diccionario de datos y el código fuente del repositorio institucional.
+          Descarga los manuales técnicos, el informe de análisis y modelado UML, la guía de despliegue en hosting privado, el diccionario de datos, el código fuente y sincroniza tus cambios con GitHub.
         </p>
       </div>
+
+      <GitHubSyncCard />
 
       {feedback && (
         <div
