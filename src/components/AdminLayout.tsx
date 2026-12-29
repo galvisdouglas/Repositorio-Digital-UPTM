@@ -50,8 +50,29 @@ export default function AdminLayout() {
   const role = profile?.role || 'viewer';
   const roleLabel = role === 'admin' ? 'Admin' : role === 'editor' ? 'Editor' : 'Viewer';
   const isViewer = role === 'viewer';
+  const isAdminRole = role === 'admin';
 
-  const theme = isViewer
+  const theme = isAdminRole
+    ? {
+        shellBg: 'bg-slate-50',
+        mobileBar: 'bg-slate-900/95 border-slate-800',
+        brandText: 'text-white',
+        menuBtn: 'bg-slate-800 text-slate-200 hover:bg-slate-700',
+        sidebarBg: 'bg-slate-900 border-slate-800',
+        sidebarDesktopBg: 'bg-slate-900 border-slate-800',
+        sidebarHeader: 'border-slate-800 bg-slate-950/50',
+        closeBtn: 'text-slate-400 hover:text-white',
+        avatar: 'bg-blue-600 shadow-blue-950/50',
+        userName: 'text-white',
+        roleText: 'text-blue-400',
+        navActive: 'bg-blue-600 text-white shadow-blue-950/40',
+        navInactive: 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
+        divider: 'border-slate-800',
+        collapseBtn: 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500',
+        backLink: 'text-slate-300 hover:text-white hover:bg-slate-800/80 hover:border-slate-700',
+        mainBg: 'bg-slate-50',
+      }
+    : isViewer
     ? {
         shellBg: 'bg-pink-50',
         mobileBar: 'bg-pink-50/95 border-pink-200/70',
@@ -62,11 +83,12 @@ export default function AdminLayout() {
         sidebarHeader: 'border-pink-200/60 bg-gradient-to-br from-pink-100/90 to-rose-50/40',
         closeBtn: 'text-pink-600/70 hover:text-pink-800',
         avatar: 'bg-pink-500 shadow-pink-200',
+        userName: 'text-gray-900',
         roleText: 'text-pink-700/80',
         navActive: 'bg-pink-500 text-white shadow-pink-200',
         navInactive: 'text-pink-900/70 hover:bg-pink-100/80 hover:text-pink-800',
         divider: 'border-pink-200/60',
-        collapseBtn: 'border-pink-200 text-pink-600 hover:text-pink-700 hover:border-pink-300',
+        collapseBtn: 'bg-white border-pink-200 text-pink-600 hover:text-pink-700 hover:border-pink-300',
         backLink: 'text-pink-800/70 hover:text-pink-800 hover:bg-pink-100/80 hover:border-pink-200',
         mainBg: 'bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100/80',
       }
@@ -80,11 +102,12 @@ export default function AdminLayout() {
         sidebarHeader: 'border-green-200/60 bg-gradient-to-br from-green-100/90 to-emerald-50/40',
         closeBtn: 'text-emerald-600/70 hover:text-emerald-800',
         avatar: 'bg-emerald-600 shadow-emerald-200',
+        userName: 'text-gray-900',
         roleText: 'text-emerald-700/80',
         navActive: 'bg-emerald-600 text-white shadow-emerald-200',
         navInactive: 'text-emerald-900/70 hover:bg-green-100/80 hover:text-emerald-800',
         divider: 'border-green-200/60',
-        collapseBtn: 'border-green-200 text-emerald-600 hover:text-emerald-700 hover:border-emerald-300',
+        collapseBtn: 'bg-white border-green-200 text-emerald-600 hover:text-emerald-700 hover:border-emerald-300',
         backLink: 'text-emerald-800/70 hover:text-emerald-800 hover:bg-green-100/80 hover:border-green-200',
         mainBg: 'bg-gradient-to-br from-green-50 via-emerald-50 to-green-100/80',
       };
@@ -304,7 +327,7 @@ export default function AdminLayout() {
                   {profile?.email?.[0]?.toUpperCase() || 'U'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-black text-gray-900 truncate">{profile?.fullName || roleLabel}</p>
+                  <p className={`text-sm font-black truncate ${theme.userName}`}>{profile?.fullName || roleLabel}</p>
                   <p className={`text-[10px] font-bold uppercase tracking-widest leading-none mt-1 ${theme.roleText}`}>{profile?.role}</p>
                 </div>
               </div>
@@ -331,12 +354,12 @@ export default function AdminLayout() {
               ))}
 
               {role === 'admin' && (
-                <div className="pt-3 mt-3 border-t border-gray-100 space-y-2">
+                <div className={`pt-3 mt-3 border-t ${theme.divider} space-y-2`}>
                   <button
                     type="button"
                     disabled={backingUp || restoring}
                     onClick={handleFullDatabaseBackup}
-                    className="w-full flex items-center justify-center space-x-2 bg-blue-600 text-white px-5 py-3.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 cursor-pointer"
+                    className="w-full flex items-center justify-center space-x-2 bg-blue-600 text-white px-5 py-3.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-blue-500 transition-all shadow-lg shadow-blue-950/30 disabled:opacity-50 cursor-pointer"
                     title="Descargar respaldo completo de todas las colecciones en un archivo JSON restaurable"
                   >
                     {backingUp ? (
@@ -348,7 +371,7 @@ export default function AdminLayout() {
                   </button>
 
                   <label
-                    className={`w-full flex items-center justify-center space-x-2 bg-white text-orange-600 border-2 border-orange-200 px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-orange-50 transition-all cursor-pointer ${
+                    className={`w-full flex items-center justify-center space-x-2 bg-slate-800 text-amber-300 border border-amber-500/40 px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-slate-700/90 transition-all cursor-pointer ${
                       backingUp || restoring ? 'opacity-50 pointer-events-none' : ''
                     }`}
                     title="Cargar un archivo JSON de respaldo para restaurar la base de datos en Firebase"
@@ -372,7 +395,7 @@ export default function AdminLayout() {
                     type="button"
                     disabled={downloadingManual}
                     onClick={handleDownloadUserManual}
-                    className="w-full flex items-center justify-center space-x-2 bg-teal-700 text-white px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-teal-800 transition-all shadow-md shadow-teal-200 disabled:opacity-50 cursor-pointer"
+                    className="w-full flex items-center justify-center space-x-2 bg-slate-800 text-sky-300 border border-sky-500/40 px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-slate-700/90 transition-all disabled:opacity-50 cursor-pointer"
                     title="Descargar Manual de Usuario del Panel de Administración en Word (.docx)"
                   >
                     {downloadingManual ? (
@@ -446,7 +469,7 @@ export default function AdminLayout() {
         {/* Toggle Button */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className={`absolute -right-3 top-24 h-6 w-6 bg-white border rounded-full flex items-center justify-center shadow-sm z-10 transition-all opacity-0 group-hover:opacity-100 ${theme.collapseBtn}`}
+          className={`absolute -right-3 top-24 h-6 w-6 border rounded-full flex items-center justify-center shadow-sm z-10 transition-all opacity-0 group-hover:opacity-100 ${theme.collapseBtn}`}
         >
           {isCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
         </button>
@@ -470,7 +493,7 @@ export default function AdminLayout() {
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-gray-900 truncate">{profile?.fullName || roleLabel}</p>
+                <p className={`text-xs font-bold truncate ${theme.userName}`}>{profile?.fullName || roleLabel}</p>
                 <p className={`text-[10px] font-bold uppercase tracking-widest ${theme.roleText}`}>{profile?.role}</p>
               </div>
             )}
@@ -504,7 +527,7 @@ export default function AdminLayout() {
                 disabled={backingUp || restoring}
                 onClick={handleFullDatabaseBackup}
                 title={isCollapsed ? 'Respaldar BD' : 'Descargar respaldo completo de todas las colecciones en un archivo JSON restaurable'}
-                className={`w-full inline-flex items-center justify-center bg-blue-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 cursor-pointer ${
+                className={`w-full inline-flex items-center justify-center bg-blue-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-blue-500 transition-all shadow-lg shadow-blue-950/30 disabled:opacity-50 cursor-pointer ${
                   isCollapsed ? 'p-3' : 'px-4 py-3 space-x-2'
                 }`}
               >
@@ -520,7 +543,7 @@ export default function AdminLayout() {
 
               <label
                 title={isCollapsed ? 'Restaurar BD' : 'Cargar un archivo JSON de respaldo para restaurar la base de datos en Firebase'}
-                className={`w-full inline-flex items-center justify-center bg-white text-orange-600 border-2 border-orange-200 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-orange-50 transition-all cursor-pointer ${
+                className={`w-full inline-flex items-center justify-center bg-slate-800 text-amber-300 border border-amber-500/40 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-slate-700/90 transition-all cursor-pointer ${
                   isCollapsed ? 'p-2.5' : 'px-4 py-2.5 space-x-2'
                 } ${backingUp || restoring ? 'opacity-50 pointer-events-none' : ''}`}
               >
@@ -546,7 +569,7 @@ export default function AdminLayout() {
                 disabled={downloadingManual}
                 onClick={handleDownloadUserManual}
                 title={isCollapsed ? 'Manual de Usuario (.docx)' : 'Descargar Manual de Usuario del Panel de Administración en Word (.docx)'}
-                className={`w-full inline-flex items-center justify-center bg-teal-700 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-teal-800 transition-all shadow-md shadow-teal-200 disabled:opacity-50 cursor-pointer ${
+                className={`w-full inline-flex items-center justify-center bg-slate-800 text-sky-300 border border-sky-500/40 rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-slate-700/90 transition-all disabled:opacity-50 cursor-pointer ${
                   isCollapsed ? 'p-3' : 'px-4 py-3 space-x-2'
                 }`}
               >
