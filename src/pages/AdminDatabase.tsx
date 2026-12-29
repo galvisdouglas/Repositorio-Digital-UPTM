@@ -15,8 +15,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  FolderArchive,
-  Server,
+  Upload,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -26,10 +25,9 @@ import {
   logService,
   authorityService,
   pdfFileService,
+  migrationService,
   PdfFileRecord,
 } from '../services/firestoreService';
-import { downloadFirebaseDataDictionaryDocx } from '../utils/dataDictionaryDocx';
-import { downloadHostingAndDatabaseGuideDocx } from '../utils/hostingGuideDocx';
 
 type CollectionKey =
   | 'proyectos'
@@ -67,61 +65,112 @@ export default function AdminDatabase() {
   const [pdfFilesCache, setPdfFilesCache] = useState<PdfFileRecord[]>([]);
   const [loadingChunks, setLoadingChunks] = useState(false);
   const [chunksLoaded, setChunksLoaded] = useState(false);
-  const [generatingWord, setGeneratingWord] = useState(false);
-  const [downloadingZip, setDownloadingZip] = useState(false);
-  const [generatingGuide, setGeneratingGuide] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<{
+    filename: string;
+    data: Record<string, unknown>;
+    summary: string;
+  } | null>(null);
 
-  const handleDownloadHostingGuide = async () => {
-    if (generatingGuide) return;
-    setGeneratingGuide(true);
+  const handleFullDatabaseBackup = async () => {
+    if (backingUp) return;
+    setBackingUp(true);
     setError(null);
+    setStatusMessage(null);
     try {
-      await downloadHostingAndDatabaseGuideDocx();
-    } catch (err) {
-      console.error('Error generating Hosting & DB Guide Word:', err);
-      setError('No se pudo generar la Guía de Hosting y Base de Datos en Word (.docx).');
-    } finally {
-      setGeneratingGuide(false);
-    }
-  };
+      const backup = await migrationService.exportFullBackup();
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      const filename = `UPTM_Respaldo_Completo_${stamp}.json`;
 
-  const handleDownloadSourceZip = async () => {
-    if (downloadingZip) return;
-    setDownloadingZip(true);
-    setError(null);
-    try {
-      const response = await fetch('/repositorio_digital_uptm_codigo_fuente.zip');
-      if (!response.ok) {
-        throw new Error('Archivo comprimido no encontrado en el servidor.');
-      }
-      const blob = await response.blob();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'repositorio_digital_uptm_codigo_fuente.zip';
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setStatusMessage(
+        `Respaldo externo descargado (${filename}): ${backup.counts.proyectos} proyectos, ${backup.counts.carreras} carreras, ${backup.counts.users} usuarios, ${backup.counts.autoridades} autoridades y ${backup.counts.auditoria} registros de auditoría.`
+      );
     } catch (err) {
-      console.error('Error downloading source code zip:', err);
-      setError('No se pudo descargar el archivo comprimido (.zip) del código fuente.');
+      console.error('Error generando respaldo completo:', err);
+      setError('No se pudo generar el respaldo completo de Firebase. Verifica tu conexión y permisos.');
     } finally {
-      setDownloadingZip(false);
+      setBackingUp(false);
     }
   };
 
-  const handleDownloadWordDictionary = async () => {
-    if (generatingWord) return;
-    setGeneratingWord(true);
+  const handleSelectRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
     setError(null);
+    setStatusMessage(null);
     try {
-      await downloadFirebaseDataDictionaryDocx();
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('El archivo no contiene un JSON de respaldo válido.');
+      }
+      const carrerasCount = Array.isArray(parsed.carreras)
+        ? parsed.carreras.length
+        : Array.isArray(parsed.careers)
+        ? parsed.careers.length
+        : 0;
+      const proyectosCount = Array.isArray(parsed.proyectos)
+        ? parsed.proyectos.length
+        : Array.isArray(parsed.projects)
+        ? parsed.projects.length
+        : 0;
+      const usersCount = Array.isArray(parsed.users) ? parsed.users.length : 0;
+      const logsCount = Array.isArray(parsed.auditoria) ? parsed.auditoria.length : 0;
+      const authoritiesCount = Array.isArray(parsed.autoridades) ? parsed.autoridades.length : 0;
+
+      if (carrerasCount === 0 && proyectosCount === 0 && usersCount === 0 && logsCount === 0 && authoritiesCount === 0) {
+        setError('El archivo seleccionado no contiene registros reconocibles para restaurar.');
+        return;
+      }
+
+      setPendingRestore({
+        filename: file.name,
+        data: parsed,
+        summary: `${proyectosCount} proyectos, ${carrerasCount} carreras, ${usersCount} usuarios, ${authoritiesCount} autoridades y ${logsCount} registros de auditoría`,
+      });
     } catch (err) {
-      console.error('Error generating Word Data Dictionary:', err);
-      setError('No se pudo generar el archivo Word (.docx) del diccionario de datos.');
+      console.error('Error leyendo archivo de respaldo:', err);
+      setError('No se pudo leer el archivo JSON. Asegúrate de seleccionar un respaldo generado por el sistema.');
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore || restoring) return;
+    setRestoring(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const report = await migrationService.importDatasetToFirestore(
+        pendingRestore.data as Parameters<typeof migrationService.importDatasetToFirestore>[0]
+      );
+      setPendingRestore(null);
+      setStatusMessage(
+        `Restauración completada en Firebase: ${report.projectsImported} proyectos, ${report.careersImported} carreras, ${report.usersImported} usuarios, ${report.authoritiesImported} autoridades y ${report.logsImported} logs restaurados (${report.projectsSkipped + report.careersSkipped + report.usersSkipped + report.authoritiesSkipped} ya existían).`
+      );
+      await loadCollections();
+    } catch (err) {
+      console.error('Error restaurando base de datos:', err);
+      setError(
+        err instanceof Error && !err.message.startsWith('{')
+          ? `Error al restaurar: ${err.message}`
+          : 'No se pudo completar la restauración en Firebase. Verifica tus permisos de administrador.'
+      );
     } finally {
-      setGeneratingWord(false);
+      setRestoring(false);
     }
   };
 
@@ -297,42 +346,78 @@ export default function AdminDatabase() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={downloadingZip}
-            onClick={handleDownloadSourceZip}
-            className="flex items-center space-x-2 px-5 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
-            title="Descargar paquete ZIP con todo el código fuente ordenado y configuración de conexión a Firebase"
+            disabled={backingUp || restoring}
+            onClick={handleFullDatabaseBackup}
+            title="Descargar respaldo completo de todas las colecciones en un archivo JSON restaurable"
+            className="flex items-center space-x-2 px-5 py-3 bg-blue-600 text-white rounded-2xl text-sm font-bold hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
-            {downloadingZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderArchive className="h-4 w-4" />}
-            <span>{downloadingZip ? 'Preparando ZIP...' : 'Código Fuente (.zip)'}</span>
+            {backingUp ? <Loader2 className="h-4 w-4 animate-spin shrink-0" /> : <Download className="h-4 w-4 shrink-0" />}
+            <span>{backingUp ? 'Generando...' : 'Respaldar BD'}</span>
           </button>
-          <button
-            type="button"
-            disabled={generatingGuide}
-            onClick={handleDownloadHostingGuide}
-            className="flex items-center space-x-2 px-5 py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
-            title="Descargar guía paso a paso en Word (.docx) para instalar el sistema en un hosting privado y crear su base de datos Firebase"
+
+          <label
+            title="Cargar un archivo JSON de respaldo para restaurar la base de datos en Firebase"
+            className={`flex items-center space-x-2 px-5 py-3 bg-amber-50 text-amber-800 border-2 border-amber-200 rounded-2xl text-sm font-bold hover:bg-amber-100 transition-all shadow-sm cursor-pointer whitespace-nowrap ${
+              backingUp || restoring ? 'opacity-50 pointer-events-none' : ''
+            }`}
           >
-            {generatingGuide ? <Loader2 className="h-4 w-4 animate-spin" /> : <Server className="h-4 w-4" />}
-            <span>{generatingGuide ? 'Generando Guía...' : 'Guía Hosting (.docx)'}</span>
-          </button>
-          <button
-            type="button"
-            disabled={generatingWord}
-            onClick={handleDownloadWordDictionary}
-            className="flex items-center space-x-2 px-5 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
-          >
-            {generatingWord ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            <span>{generatingWord ? 'Generando Word...' : 'Diccionario Word (.docx)'}</span>
-          </button>
+            {restoring ? <Loader2 className="h-4 w-4 animate-spin shrink-0" /> : <Upload className="h-4 w-4 shrink-0" />}
+            <span>{restoring ? 'Restaurando...' : 'Restaurar BD'}</span>
+            <input
+              type="file"
+              accept=".json"
+              className="hidden"
+              disabled={backingUp || restoring}
+              onChange={handleSelectRestoreFile}
+            />
+          </label>
+
           <button
             onClick={loadCollections}
-            className="flex items-center space-x-2 px-6 py-3 bg-white border-2 border-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-50 transition-all shadow-sm"
+            className="flex items-center space-x-2 px-6 py-3 bg-white border-2 border-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-50 transition-all shadow-sm cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             <span>Refrescar</span>
           </button>
         </div>
       </div>
+
+      {pendingRestore && (
+        <div className="p-6 bg-orange-50 border border-orange-200 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-start space-x-3">
+            <div className="p-2.5 bg-orange-100 text-orange-700 rounded-xl shrink-0">
+              <Database className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-orange-950">
+                Archivo listo para restaurar: {pendingRestore.filename}
+              </h3>
+              <p className="text-xs text-orange-800 font-medium mt-1">
+                Contenido detectado: <strong>{pendingRestore.summary}</strong>. Los registros existentes se conservarán y se importarán todos los registros faltantes en Firebase Firestore.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={restoring}
+              onClick={() => setPendingRestore(null)}
+              className="px-4 py-2.5 bg-white text-gray-600 border border-gray-200 rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-gray-50 transition-all cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={restoring}
+              onClick={handleConfirmRestore}
+              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-orange-600 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-orange-700 transition-all shadow-md shadow-orange-200 disabled:opacity-60 cursor-pointer"
+            >
+              {restoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              <span>{restoring ? 'Restaurando...' : 'Confirmar Restauración'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {statusMessage && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl flex items-center space-x-2 text-sm font-bold">

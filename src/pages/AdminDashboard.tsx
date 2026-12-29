@@ -179,8 +179,102 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {cleanupFeedback && (
+        <div
+          className={`mb-6 p-4 rounded-2xl flex items-center justify-between gap-3 text-sm font-bold border ${
+            cleanupFeedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          <div className="flex items-center space-x-2">
+            {cleanupFeedback.type === 'success' ? (
+              <CheckCircle2 className="h-5 w-5 shrink-0" />
+            ) : (
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+            )}
+            <span>{cleanupFeedback.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCleanupFeedback(null)}
+            className="text-xs font-black uppercase tracking-wider hover:underline shrink-0"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+
+      {!loading && isAdmin && stats.duplicateCareers > 0 && (
+        <div className="mb-8 p-6 bg-amber-50 border border-amber-200 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-amber-900">
+              Se detectaron {stats.duplicateCareers} carreras repetidas en Firebase ({stats.careers + stats.duplicateCareers} registros totales, {stats.careers} únicas)
+            </h3>
+            <p className="text-xs text-amber-800 font-medium mt-1">
+              Puedes eliminar las copias repetidas automáticamente conservando intactas todas las referencias de proyectos y usuarios.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={cleaningDuplicates}
+            onClick={handleCleanDuplicateCareers}
+            className="inline-flex items-center justify-center space-x-2 px-5 py-3 bg-amber-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-amber-700 transition-all shrink-0 disabled:opacity-60 cursor-pointer"
+          >
+            {cleaningDuplicates ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            <span>{cleaningDuplicates ? 'Limpiando...' : 'Eliminar Duplicados'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Prompt to migrate JSON if Firestore is still empty */}
+      {!loading && isAdmin && stats.projects === 0 && (
+        <div className="mb-8 p-6 bg-amber-50 border border-amber-200 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-amber-900">
+              Tu base de datos Firebase Firestore aún está vacía
+            </h3>
+            <p className="text-xs text-amber-800 font-medium mt-1">
+              Puedes importar en un clic todas las carreras y proyectos que estaban en los archivos JSON internos.
+            </p>
+          </div>
+          <Link
+            to="/admin/backup"
+            className="inline-flex items-center space-x-2 px-5 py-3 bg-amber-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-amber-700 transition-all shrink-0"
+          >
+            <CloudUpload className="h-4 w-4" />
+            <span>Migrar Datos JSON</span>
+          </Link>
+        </div>
+      )}
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        {statCards.map((stat, idx) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.1 }}
+            className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex items-center space-x-4 h-full"
+          >
+            <div className={`p-4 rounded-xl ${stat.bg} ${stat.color}`}>
+              <stat.icon className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500 leading-none mb-1.5">{stat.label}</p>
+              <p className="text-2xl font-extrabold text-slate-900 tabular-nums leading-none">{stat.value}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
       {/* Barra de búsqueda idéntica a la pantalla de inicio */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8 text-left">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 mb-8 text-left">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <div className="md:col-span-2 lg:col-span-2 space-y-1">
             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest pl-1">Búsqueda General</label>
@@ -381,100 +475,6 @@ export default function AdminDashboard() {
           )}
         </div>
       )}
-
-      {cleanupFeedback && (
-        <div
-          className={`mb-6 p-4 rounded-2xl flex items-center justify-between gap-3 text-sm font-bold border ${
-            cleanupFeedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border-red-200 text-red-700'
-          }`}
-        >
-          <div className="flex items-center space-x-2">
-            {cleanupFeedback.type === 'success' ? (
-              <CheckCircle2 className="h-5 w-5 shrink-0" />
-            ) : (
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-            )}
-            <span>{cleanupFeedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCleanupFeedback(null)}
-            className="text-xs font-black uppercase tracking-wider hover:underline shrink-0"
-          >
-            Cerrar
-          </button>
-        </div>
-      )}
-
-      {!loading && isAdmin && stats.duplicateCareers > 0 && (
-        <div className="mb-8 p-6 bg-amber-50 border border-amber-200 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-extrabold text-amber-900">
-              Se detectaron {stats.duplicateCareers} carreras repetidas en Firebase ({stats.careers + stats.duplicateCareers} registros totales, {stats.careers} únicas)
-            </h3>
-            <p className="text-xs text-amber-800 font-medium mt-1">
-              Puedes eliminar las copias repetidas automáticamente conservando intactas todas las referencias de proyectos y usuarios.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={cleaningDuplicates}
-            onClick={handleCleanDuplicateCareers}
-            className="inline-flex items-center justify-center space-x-2 px-5 py-3 bg-amber-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-amber-700 transition-all shrink-0 disabled:opacity-60 cursor-pointer"
-          >
-            {cleaningDuplicates ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            <span>{cleaningDuplicates ? 'Limpiando...' : 'Eliminar Duplicados'}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Prompt to migrate JSON if Firestore is still empty */}
-      {!loading && isAdmin && stats.projects === 0 && (
-        <div className="mb-8 p-6 bg-amber-50 border border-amber-200 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-extrabold text-amber-900">
-              Tu base de datos Firebase Firestore aún está vacía
-            </h3>
-            <p className="text-xs text-amber-800 font-medium mt-1">
-              Puedes importar en un clic todas las carreras y proyectos que estaban en los archivos JSON internos.
-            </p>
-          </div>
-          <Link
-            to="/admin/backup"
-            className="inline-flex items-center space-x-2 px-5 py-3 bg-amber-600 text-white rounded-2xl text-xs font-extrabold uppercase tracking-wider hover:bg-amber-700 transition-all shrink-0"
-          >
-            <CloudUpload className="h-4 w-4" />
-            <span>Migrar Datos JSON</span>
-          </Link>
-        </div>
-      )}
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        {statCards.map((stat, idx) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.1 }}
-            className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex items-center space-x-4 h-full"
-          >
-            <div className={`p-4 rounded-xl ${stat.bg} ${stat.color}`}>
-              <stat.icon className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 leading-none mb-1.5">{stat.label}</p>
-              <p className="text-2xl font-extrabold text-slate-900 tabular-nums leading-none">{stat.value}</p>
-            </div>
-          </motion.div>
-        ))}
-      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Activity */}

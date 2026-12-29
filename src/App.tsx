@@ -17,6 +17,7 @@ import AdminBackup from './pages/AdminBackup';
 import AdminLogs from './pages/AdminLogs';
 import AdminSettings from './pages/AdminSettings';
 import AdminDatabase from './pages/AdminDatabase';
+import AdminDocumentation from './pages/AdminDocumentation';
 import Login from './pages/Login';
 import { SettingsProvider } from './contexts/SettingsContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -84,6 +85,7 @@ export default function App() {
                   <Route path="database" element={<ProtectedRoute requiredRole="admin"><AdminDatabase /></ProtectedRoute>} />
                   <Route path="logs" element={<ProtectedRoute requiredRole="admin"><AdminLogs /></ProtectedRoute>} />
                   <Route path="settings" element={<ProtectedRoute requiredRole="admin"><AdminSettings /></ProtectedRoute>} />
+                  <Route path="documentation" element={<ProtectedRoute requiredRole="admin"><AdminDocumentation /></ProtectedRoute>} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" />} />
